@@ -1,23 +1,36 @@
 console.log("[Google AI Cleaner] Script loaded.");
 
-let maxMessagesLimit = 50;
+let maxMessagesLimit = 12;
 
-setInterval(() => {
-    chrome.storage.local.get({ maxMessages: 12 }, (data) => {
-        maxMessagesLimit = data.maxMessages;
-    });
-}, 1000);
+chrome.storage.local.get({ maxMessages: 12 }, (data) => {
+    maxMessagesLimit = data.maxMessages;
+    cleanDOM();
+});
 
-setInterval(() => {
-    const msg = document.querySelectorAll('div[data-scope-id="turn"]');
+chrome.storage.onChanged.addListener((changes) => {
+    if (changes.maxMessages) {
+        maxMessagesLimit = changes.maxMessages.newValue;
+        cleanDOM();
+    }
+});
 
-    if (msg.length > maxMessagesLimit) {
-        const toRemoveCount = msg.length - maxMessagesLimit;
+function cleanDOM() {
+    const turns = document.querySelectorAll('div[data-scope-id="turn"]');
+
+    if (turns.length > maxMessagesLimit) {
+        const toRemoveCount = turns.length - maxMessagesLimit;
         for (let i = 0; i < toRemoveCount; i++) {
-            if (msg[i]) {
-                msg[i].remove();
+            if (turns[i]) {
+                const fullTurn = turns[i].closest('div[jsname="RH7zg"]');
+                if (fullTurn) {
+                    fullTurn.remove();
+                } else {
+                    turns[i].remove();
+                }
             }
         }
         console.log(`[Google AI Cleaner] Removed blocks: ${toRemoveCount}`);
     }
-}, 1500);
+}
+
+setInterval(cleanDOM, 1500);
